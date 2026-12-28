@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>票小助 InvoiceLocal — 纯本地数电票查重、汇总 Excel 与 A4 拼版打印</title>
+  <meta name="description" content="100% 纯本地离线运行、断网可用、零报毒。支持 PDF/XML/OFD 电子发票自动查重、一键导出标准报销 Excel 台账、A4 二合一/四合一裁切线拼版打印与规范重命名打包。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="trust-bar">
+    <span>🛡️ <strong>100% 纯本地离线运行</strong> · 断网可用 · Win/Mac 通用免安装 · 发票数据绝不上传云端</span>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">票</div>
+        <div>
+          <h1>票小助 <span class="brand-en">InvoiceLocal</span></h1>
+          <p class="subtitle">数电票 PDF / XML / OFD 智能查重 · 汇总 Excel · A4 拼版打印</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="tierBadge" class="badge badge-free">免费体验版（限 5 张）</span>
+        <button id="openLicenseBtn" class="btn btn-outline" type="button">激活 Pro 无限版</button>
+      </div>
+    </header>
+
+    <section id="dropZone" class="drop-zone">
+      <input id="fileInput" type="file" multiple accept=".pdf,.xml,.ofd,application/pdf,text/xml" hidden>
+      <div class="drop-icon">📄</div>
+      <div class="drop-title">拖拽或点击选择发票文件（支持 PDF / XML / OFD 混合批量导入）</div>
+      <div class="drop-sub">支持数电票、增值税普通/专用发票、铁路/航空电子客票；所有解析都在你的浏览器内存内完成</div>
+      <div class="drop-btns">
+        <button id="pickFilesBtn" class="btn btn-primary" type="button">选择发票文件</button>
+        <button id="loadDemoBtn" class="btn btn-soft" type="button">🧪 加载 6 张示例数电票体验（含 1 张重复票）</button>
+        <button id="clearAllBtn" class="btn btn-ghost hidden" type="button">清空列表</button>
+      </div>
+    </section>
+
+    <div id="statusBar" class="status-bar hidden"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">已导入发票</div>
+        <div id="kpiTotalCount" class="kpi-val">0 <small>张</small></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">重复发票预警</div>
+        <div id="kpiDupCount" class="kpi-val kpi-warn">0 <small>张</small></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">有效不含税 / 税额</div>
+        <div id="kpiNetTax" class="kpi-val kpi-sm">¥0.00 / ¥0.00</div>
+      </div>
+      <div class="kpi-card kpi-highlight">
+        <div class="kpi-label">有效价税合计总金额</div>
+        <div id="kpiTotalAmount" class="kpi-val">¥0.00</div>
+      </div>
+    </section>
+
+    <section class="actions-panel">
+      <div class="options-row">
+        <label class="opt">
+          <span>A4 拼版布局：</span>
+          <select id="layoutSelect">
+            <option value="2up">A4 二合一（纵向 · 最清晰）</option>
+            <option value="4up">A4 四合一（横向 · 最省纸）</option>
+          </select>
+        </label>
+        <label class="check-opt">
+          <input id="cutLinesChk" type="checkbox" checked>
+          <span>绘制虚线裁切线</span>
+        </label>
+        <label class="check-opt">
+          <input id="skipDuplicatesChk" type="checkbox" checked>
+          <span>导出时自动跳过重复发票</span>
+        </label>
+      </div>
+      <div class="export-row">
+        <button id="exportXlsxBtn" class="btn btn-emerald" type="button">📊 导出报销 Excel 台账 (.xlsx)</button>
+        <button id="exportPdfBtn" class="btn btn-primary" type="button">🖨️ 导出 A4 拼版打印 PDF</button>
+        <button id="exportZipBtn" class="btn btn-outline" type="button">📦 规范重命名打包 ZIP</button>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="table-head">
+        <h2>发票明细预览（点击单元格可直接微调，金额实时重算）</h2>
+        <span id="pdfHint" class="table-note">提示：XML / OFD 自动解析结构化字段，PDF 同步支持矢量无损 A4 拼版</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>状态</th>
+              <th>格式</th>
+              <th>开票日期</th>
+              <th>发票号码</th>
+              <th>销售方名称</th>
+              <th>不含税(元)</th>
+              <th>税额(元)</th>
+              <th>价税合计(元)</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody">
+            <tr><td colspan="10" class="empty-cell">还没有导入发票。拖拽文件到上方区域，或点击「🧪 加载 6 张示例数电票体验」立即测试！</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>票小助 InvoiceLocal · 100% 本地离线财税效率工具（断网可用 · 零上传）</div>
+      <div>建议定价：永久版 ¥29.9 · 季卡 ¥14.9</div>
+    </footer>
+  </div>
+
+  <!-- Pro Activation Modal -->
+  <div id="licenseModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>解锁票小助 Pro 无限批量</h2>
+        <button id="closeLicenseBtn" class="icon-close" type="button">×</button>
+      </div>
+      <p class="modal-desc">免费版单次可导出/拼版前 <strong>5 张</strong> 发票体验全部功能。激活 Pro 后永久解锁无限张汇总 Excel、A4 拼版打印与重命名归档。</p>
+
+      <div id="activeLicenseBox" class="active-box hidden"></div>
+
+      <label class="field">
+        <span>输入离线激活码（<code>INV1-</code> 开头，断网也能秒激活）</span>
+        <textarea id="cdKeyInput" rows="3" placeholder="粘贴收到的 INV1-... 激活码"></textarea>
+      </label>
+
+      <button id="activateBtn" class="btn btn-primary full-w" type="button">验证并解锁 Pro（离线秒开）</button>
+      <a id="buyLinkBtn" class="btn btn-soft full-w hidden" href="#" target="_blank" rel="noopener">🛒 还没有激活码？点击获取</a>
+      <p id="licenseMsg" class="status-msg"></p>
+      <button id="deactivateBtn" class="btn-link danger hidden" type="button">移除当前设备授权</button>
+    </div>
+  </div>
+
+  <!-- Vendored offline PDF-Lib (UMD -> globalThis.PDFLib) -->
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
